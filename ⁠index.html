@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Angry Birds Físico - Personalizado</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0f172a;
+      color: #fff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, #0284c7 0%, #38bdf8 55%, #bae6fd 70%, #4ade80 70%, #16a34a 100%);
+    }
+
+    .ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.75);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .title-panel h1 {
+      font-size: 18px;
+      font-weight: 800;
+      background: linear-gradient(45deg, #fbbf24, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+
+    .stats-panel {
+      min-width: 200px;
+      font-size: 13px;
+    }
+
+    .stats-panel h3 {
+      color: #fbbf24;
+      font-size: 14px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+    }
+
+    .stat-value {
+      font-weight: bold;
+      color: #38bdf8;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 280px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .height-control {
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .height-control label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 4px;
+      background: #334155;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+
+    .avatar-preview {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .avatar-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid #fbbf24;
+      overflow: hidden;
+      background: #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .avatar-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-text {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 600px) {
+      .top-bar {
+        flex-direction: column;
+      }
+      .controls-panel {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="ui-layer">
+      <div class="top-bar">
+        <div class="panel controls-panel">
+          <div class="title-panel">
+            <h1>🚀 Pájaro Físico</h1>
+          </div>
+
+          <label for="photoInput" class="btn">
+            📸 Cargar tu Foto
+          </label>
+          <input type="file" id="photoInput" accept="image/*">
+
+          <div class="avatar-preview">
+            <div class="avatar-circle" id="avatarBox">
+              <span id="defaultEmoji" style="font-size: 18px;">🐦</span>
+            </div>
+            <div class="avatar-text" id="avatarStatus">Usando pájaro por defecto</div>
+          </div>
+
+          <div class="height-control">
+            <label>📏 Altura Resortera: <span id="heightVal">2.0m</span></label>
+            <input type="range" id="heightSlider" min="60" max="250" value="120">
+          </div>
+
+          <button id="resetBtn" class="btn btn-secondary">🔄 Volver a Lanzar</button>
+        </div>
+
+        <div class="panel stats-panel">
+          <h3>📊 Telemetría Física</h3>
+          <div class="stat-row">
+            <span>Altura Lanzamiento:</span>
+            <span class="stat-value" id="statHeight">2.0 m</span>
+          </div>
+          <div class="stat-row">
+            <span>Velocidad Inicial:</span>
+            <span class="stat-value" id="statSpeed">0.0 m/s</span>
+          </div>
+          <div class="stat-row">
+            <span>Ángulo de Tiro:</span>
+            <span class="stat-value" id="statAngle">0.0°</span>
+          </div>
+          <div class="stat-row">
+            <span>Distancia Recorrida:</span>
+            <span class="stat-value" id="statDistance">0.0 m</span>
+          </div>
+          <div class="stat-row">
+            <span>Tiempo de Vuelo:</span>
+            <span class="stat-value" id="statTime">0.0 s</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const SCALE = 25;
+    const GRAVITY = 9.81;
+
+    let groundY = canvas.height - 60;
+    let slingBaseX = 140;
+    let slingHeight = 120;
+
+    let bird = {
+      x: slingBaseX,
+      y: groundY - slingHeight,
+      radius: 24,
+      vx: 0,
+      vy: 0,
+      isDragging: false,
+      isFlying: false,
+      customImg: null
+    };
+
+    let trajectoryPath = [];
+    let impactPoint = null;
+    let flightStats = { distance: 0, time: 0, speed: 0, angle: 0 };
+
+    const photoInput = document.getElementById('photoInput');
+    const resetBtn = document.getElementById('resetBtn');
+    const heightSlider = document.getElementById('heightSlider');
+    const heightVal = document.getElementById('heightVal');
+    const avatarBox = document.getElementById('avatarBox');
+    const avatarStatus = document.getElementById('avatarStatus');
+
+    photoInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          const img = new Image();
+          img.onload = function() {
+            bird.customImg = img;
+            avatarBox.innerHTML = `<img src="${evt.target.result}">`;
+            avatarStatus.innerText = "Foto cargada con éxito";
+          };
+          img.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    heightSlider.addEventListener('input', (e) => {
+      slingHeight = parseInt(e.target.value);
+      const meters = (slingHeight / SCALE).toFixed(1);
+      heightVal.innerText = `${meters}m`;
+      if (!bird.isFlying && !bird.isDragging) {
+        bird.y = groundY - slingHeight;
+      }
+    });
+
+    resetBtn.addEventListener('click', resetBird);
+
+    function resetBird() {
+      bird.isFlying = false;
+      bird.isDragging = false;
+      bird.x = slingBaseX;
+      bird.y = groundY - slingHeight;
+      bird.vx = 0;
+      bird.vy = 0;
+      trajectoryPath = [];
+      impactPoint = null;
+    }
+
+    function getEventPos(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    function onStart(e) {
+      if (bird.isFlying) return;
+      const pos = getEventPos(e);
+      const dist = Math.hypot(pos.x - bird.x, pos.y - bird.y);
+      if (dist < bird.radius * 2.5) {
+        bird.isDragging = true;
+      }
+    }
+
+    function onMove(e) {
+      if (!bird.isDragging) return;
+      const pos = getEventPos(e);
+      const anchorY = groundY - slingHeight;
+      const maxPull = 110;
+      const dx = pos.x - slingBaseX;
+      const dy = pos.y - anchorY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > maxPull) {
+        const angle = Math.atan2(dy, dx);
+        bird.x = slingBaseX + Math.cos(angle) * maxPull;
+        bird.y = anchorY + Math.sin(angle) * maxPull;
+      } else {
+        bird.x = pos.x;
+        bird.y = pos.y;
+      }
+    }
+
+    function onEnd() {
+      if (!bird.isDragging) return;
+      bird.isDragging = false;
+      bird.isFlying = true;
+
+      const anchorY = groundY - slingHeight;
+      const dx = slingBaseX - bird.x;
+      const dy = anchorY - bird.y;
+
+      const powerFactor = 0.28;
+      bird.vx = dx * powerFactor;
+      bird.vy = dy * powerFactor;
+
+      const speedPx = Math.hypot(bird.vx, bird.vy);
+      const speedMeters = (speedPx * 2).toFixed(1);
+      const angleDeg = (Math.atan2(-dy, dx) * (180 / Math.PI)).toFixed(1);
+
+      flightStats.speed = Math.max(0, speedMeters);
+      flightStats.angle = angleDeg < 0 ? (360 + parseFloat(angleDeg)).toFixed(1) : angleDeg;
+      flightStats.time = 0;
+      trajectoryPath = [];
+      impactPoint = null;
+    }
+
+    window.addEventListener('mousedown', onStart);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onEnd);
+    window.addEventListener('touchstart', onStart, {passive: false});
+    window.addEventListener('touchmove', onMove, {passive: false});
+    window.addEventListener('touchend', onEnd);
+
+    let lastTime = performance.now();
+    function update() {
+      const now = performance.now();
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+
+      groundY = canvas.height - 60;
+
+      if (bird.isFlying) {
+        bird.vy += GRAVITY * dt * 18;
+        bird.x += bird.vx;
+        bird.y += bird.vy;
+
+        flightStats.time += dt;
+        trajectoryPath.push({ x: bird.x, y: bird.y });
+
+        if (bird.y + bird.radius >= groundY) {
+          bird.y = groundY - bird.radius;
+          bird.isFlying = false;
+          impactPoint = { x: bird.x, y: bird.y };
+
+          const distancePx = bird.x - slingBaseX;
+          flightStats.distance = Math.max(0, (distancePx / SCALE)).toFixed(2);
+        }
+      }
+
+      document.getElementById('statHeight').innerText = `${(slingHeight / SCALE).toFixed(1)} m`;
+      document.getElementById('statSpeed').innerText = `${flightStats.speed} m/s`;
+      document.getElementById('statAngle').innerText = `${flightStats.angle}°`;
+      document.getElementById('statDistance').innerText = `${flightStats.distance} m`;
+      document.getElementById('statTime').innerText = `${flightStats.time.toFixed(2)} s`;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const anchorY = groundY - slingHeight;
+
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(0, groundY, canvas.width, 60);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(0, groundY, canvas.width, 8);
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(slingBaseX, groundY);
+      ctx.lineTo(slingBaseX, anchorY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(slingBaseX, anchorY);
+      ctx.lineTo(slingBaseX - 12, anchorY - 18);
+      ctx.moveTo(slingBaseX, anchorY);
+      ctx.lineTo(slingBaseX + 12, anchorY - 18);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(slingBaseX - 10, anchorY - 14);
+      ctx.lineTo(bird.x, bird.y);
+      ctx.stroke();
+
+      if (bird.isDragging) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        
+        let simX = bird.x;
+        let simY = bird.y;
+        const dx = slingBaseX - bird.x;
+        const dy = anchorY - bird.y;
+        let simVx = dx * 0.28;
+        let simVy = dy * 0.28;
+
+        ctx.moveTo(simX, simY);
+        for (let i = 0; i < 30; i++) {
+          simVy += GRAVITY * 0.05 * 18;
+          simX += simVx;
+          simY += simVy;
+          ctx.lineTo(simX, simY);
+          if (simY >= groundY) break;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (trajectoryPath.length > 1) {
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(trajectoryPath[0].x, trajectoryPath[0].y);
+        for (let p of trajectoryPath) {
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (bird.customImg) {
+        ctx.drawImage(bird.customImg, bird.x - bird.radius, bird.y - bird.radius, bird.radius * 2, bird.radius * 2);
+      } else {
+        ctx.fillStyle = '#ef4444';
+        ctx.fill();
+        ctx.fillStyle = '#ffe4e6';
+        ctx.beginPath();
+        ctx.arc(bird.x + 4, bird.y + 6, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'white';
+        ctx.beginPath();
+        ctx.arc(bird.x + 8, bird.y - 4, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'black';
+        ctx.beginPath();
+        ctx.arc(bird.x + 10, bird.y - 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bird.x + 2, bird.y - 12);
+        ctx.lineTo(bird.x + 16, bird.y - 6);
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(bird.x + 10, bird.y + 2);
+        ctx.lineTo(bird.x + 24, bird.y + 6);
+        ctx.lineTo(bird.x + 10, bird.y + 10);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (bird.isDragging) {
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(slingBaseX + 10, anchorY - 14);
+        ctx.lineTo(bird.x, bird.y);
+        ctx.stroke();
+      }
+
+      if (impactPoint) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(impactPoint.x, groundY, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.shadowColor = 'black';
+        ctx.shadowBlur = 4;
+        ctx.fillText(`🎯 ${flightStats.distance} m`, impactPoint.x - 35, groundY - 20);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+    gameLoop();
+  </script>
+</body>
+</html>
